@@ -1,0 +1,109 @@
+
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jibli Admin</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial;background:#f5f5f5;margin:0;color:#222}
+header{background:#e53935;color:white;padding:22px}
+.wrap{max-width:600px;margin:auto;padding:12px}
+.card{background:white;padding:16px;margin:12px 0;border-radius:15px;box-shadow:0 2px 8px #0001}
+textarea,input,select{width:100%;padding:12px;margin:7px 0;border:1px solid #ddd;border-radius:9px;font-size:16px}
+button{background:#e53935;color:white;border:0;padding:12px;border-radius:10px;font-size:15px;cursor:pointer}
+.green{background:#198754}.dark{background:#444}
+.muted{color:#777;font-size:13px}
+.order{border-top:1px solid #eee;padding:12px 0}
+</style>
+</head>
+<body>
+<header>
+<h1>Jibli | جيبلي</h1>
+<p>لوحة إدارة الطلبات</p>
+</header>
+<div class="wrap">
+
+<div class="card">
+<h2>📥 تسجيل طلب جديد</h2>
+<p class="muted">الصق هنا رسالة الطلب التي تصلك من الحريف</p>
+<textarea id="message" rows="7" placeholder="الصق تفاصيل الطلب هنا..."></textarea>
+<button onclick="addOrder()" style="width:100%">حفظ الطلب</button>
+</div>
+
+<div class="card">
+<h2>📦 الطلبات</h2>
+<h3 id="count">عدد الطلبات: 0</h3>
+<div id="orders">لا توجد طلبات بعد</div>
+</div>
+
+</div>
+<script>
+let orders=JSON.parse(localStorage.getItem('jibliAdminOrders')||'[]');
+
+function save(){
+localStorage.setItem('jibliAdminOrders',JSON.stringify(orders));
+render();
+}
+
+function addOrder(){
+let msg=document.getElementById('message').value.trim();
+if(!msg){alert('الصق رسالة الطلب أولاً');return;}
+
+let get=(key)=>{
+let line=msg.split('\n').find(x=>x.includes(key));
+return line?line.substring(line.indexOf(':')+1).trim():'غير محدد';
+};
+
+orders.unshift({
+id:Date.now(),
+name:get('الاسم'),
+phone:get('الهاتف'),
+address:get('العنوان'),
+details:msg,
+status:'جديد'
+});
+document.getElementById('message').value='';
+save();
+alert('تم حفظ الطلب بنجاح');
+}
+
+function changeStatus(id,value){
+let o=orders.find(x=>x.id===id);
+if(o){o.status=value;save();}
+}
+
+function removeOrder(id){
+if(confirm('هل تريد حذف الطلب؟')){
+orders=orders.filter(x=>x.id!==id);
+save();
+}
+}
+
+function render(){
+document.getElementById('count').textContent='عدد الطلبات: '+orders.length;
+let el=document.getElementById('orders');
+if(!orders.length){el.textContent='لا توجد طلبات بعد';return;}
+el.innerHTML=orders.map(o=>`
+<div class="order">
+<h3>طلب #${o.id.toString().slice(-6)}</h3>
+<p>👤 ${o.name}</p>
+<p>📞 ${o.phone}</p>
+<p>📍 ${o.address}</p>
+<details><summary>تفاصيل الطلب</summary><pre style="white-space:pre-wrap">${escapeHTML(o.details)}</pre></details>
+<select onchange="changeStatus(${o.id},this.value)">
+${['جديد','قيد التحضير','خرج للتوصيل','تم التسليم','ملغى'].map(s=>`<option ${o.status===s?'selected':''}>${s}</option>`).join('')}
+</select>
+<button class="green" onclick="location.href='tel:'+ '${o.phone.replace(/'/g,'')}'">اتصال بالحريف</button>
+<button class="dark" onclick="removeOrder(${o.id})">حذف</button>
+</div>`).join('');
+}
+
+function escapeHTML(s){
+return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+render();
+</script>
+</body>
+</html>
